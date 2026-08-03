@@ -21,6 +21,7 @@ import Input from "@/components/Input";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import OrderSummary from "@/components/OrderSummary";
 import PaymentMethodSelection from "@/components/PaymentMethodSelection";
+import OrderConfirmationDetails from "@/components/OrderConfirmationDetails";
 
 const checkoutSchema = z.object({
   shippingAddress: z.object({
@@ -296,64 +297,14 @@ export default function CheckoutPage() {
   if (placedOrder) {
     return (
       <ProtectedRoute>
-        <div className="pb-20 max-w-2xl mx-auto text-center py-12 mt-6">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800 rounded-3xl p-8 sm:p-12 shadow-sm space-y-6">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 dark:text-emerald-450 flex items-center justify-center mx-auto">
-              <CheckCircle className="w-10 h-10 animate-scale-in" />
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-zinc-50 tracking-tight">
-                Order Confirmed!
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-zinc-400">
-                Thank you for your purchase. Your order has been placed
-                successfully.
-              </p>
-            </div>
-
-            {/* Reference ID Block */}
-            <div className="bg-slate-55/70 dark:bg-zinc-850/30 border border-slate-100 dark:border-zinc-850 p-4 rounded-xl text-left text-sm font-semibold space-y-2">
-              <div className="flex justify-between">
-                <span className="text-slate-450">Order Reference:</span>
-                <span className="text-slate-900 dark:text-zinc-150 font-bold">
-                  {placedOrder.id}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-455">Order Date:</span>
-                <span className="text-slate-900 dark:text-zinc-150">
-                  {placedOrder.date}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-455">Payment Method:</span>
-                <span className="text-indigo-600 dark:text-indigo-400 font-bold">
-                  {placedOrder.paymentMethod}
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-slate-100 dark:border-zinc-855 pt-2 mt-2 font-bold text-slate-900 dark:text-white">
-                <span>Total Paid:</span>
-                <span>${placedOrder.total.toFixed(2)}</span>
-              </div>
-            </div>
-
-            {/* Action CTAs */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link
-                href="/orders"
-                className="flex-1 py-3 px-6 rounded-xl border border-slate-205 dark:border-zinc-800 text-slate-700 dark:text-zinc-200 font-bold hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
-              >
-                View Order History
-              </Link>
-              <Link
-                href="/products"
-                className="flex-1 py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-750 text-white font-bold transition-all shadow-md shadow-indigo-600/10"
-              >
-                Continue Shopping
-              </Link>
-            </div>
-          </div>
+        <div className="pb-20">
+          <Breadcrumb
+            items={[
+              { label: "Checkout", href: "/checkout" },
+              { label: `Order Confirmed (${placedOrder.id})` },
+            ]}
+          />
+          <OrderConfirmationDetails order={placedOrder} />
         </div>
       </ProtectedRoute>
     );

@@ -183,6 +183,10 @@ export function AuthProvider({ children }) {
     return newOrder;
   };
 
+  const getOrderById = (orderId) => {
+    return orders.find((o) => o.id === orderId) || null;
+  };
+
   const value = {
     user,
     token,
@@ -196,6 +200,7 @@ export function AuthProvider({ children }) {
     updateProfile,
     updateAddress,
     addOrder,
+    getOrderById,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
