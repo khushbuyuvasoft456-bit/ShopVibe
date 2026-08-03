@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Heart,
   User,
+  LayoutDashboard,
   Menu,
   X,
   Sun,
@@ -253,6 +254,12 @@ export const Navbar = () => {
                           {user?.name}
                         </p>
                       </div>
+                      <Link
+                        href="/dashboard"
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4" /> Dashboard
+                      </Link>
                       <Link
                         href="/profile"
                         className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
