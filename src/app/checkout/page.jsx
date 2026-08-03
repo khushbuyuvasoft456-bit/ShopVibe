@@ -19,6 +19,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import Breadcrumb from "@/components/Breadcrumb";
 import Input from "@/components/Input";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import OrderSummary from "@/components/OrderSummary";
 
 const checkoutSchema = z.object({
   shippingAddress: z.object({
@@ -482,99 +483,13 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right Side: Order Summary sticky Sidebar (5 columns) */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
-            <div className="border border-slate-100 dark:border-zinc-855 bg-white dark:bg-zinc-900 rounded-2xl p-6 space-y-6 lg:sticky lg:top-24 shadow-sm">
-              <h3 className="font-bold text-slate-900 dark:text-zinc-50 text-lg">
-                Order Summary
-              </h3>
-
-              {/* Items previews list */}
-              <div className="max-h-[220px] overflow-y-auto pr-1 space-y-4 border-b border-slate-100 dark:border-zinc-850 pb-4">
-                {items.map((item, idx) => (
-                  <div key={idx} className="flex gap-3 items-center text-sm">
-                    <div className="relative w-12 h-12 bg-slate-50 dark:bg-zinc-855 border border-slate-100 dark:border-zinc-800 rounded-lg overflow-hidden shrink-0">
-                      <Image
-                        src={item.product.images[0]}
-                        alt={item.product.name}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-slate-800 dark:text-zinc-200 truncate">
-                        {item.product.name}
-                      </p>
-                      <p className="text-xs text-slate-450 dark:text-zinc-500 font-semibold">
-                        Qty: {item.quantity}{" "}
-                        {item.selectedSize ? `| Size: ${item.selectedSize}` : ""}
-                      </p>
-                    </div>
-                    <span className="font-bold text-slate-900 dark:text-zinc-50">
-                      ${(item.product.price * item.quantity).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Calculations Breakdown */}
-              <div className="space-y-3.5 text-sm font-semibold text-slate-650 dark:text-zinc-400 border-b border-slate-100 dark:border-zinc-850 pb-4">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span className="text-slate-900 dark:text-zinc-150">
-                    ${totals.subtotal.toFixed(2)}
-                  </span>
-                </div>
-                {totals.discount > 0 && (
-                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                    <span>Discount</span>
-                    <span>-${totals.discount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span className="text-slate-900 dark:text-zinc-150 font-bold">
-                    {totals.shipping === 0
-                      ? "Free"
-                      : `$${totals.shipping.toFixed(2)}`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Tax (8%)</span>
-                  <span className="text-slate-900 dark:text-zinc-150 font-semibold">
-                    ${totals.tax.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Final Total */}
-              <div className="flex justify-between items-baseline font-bold text-slate-950 dark:text-white">
-                <span className="text-base">Order Total</span>
-                <span className="text-2xl font-extrabold">
-                  ${totals.total.toFixed(2)}
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-750 text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/10 transform active:scale-98 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <ShieldCheck className="w-5 h-5" /> Place Order
-                  </>
-                )}
-              </button>
-
-              <Link
-                href="/cart"
-                className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-650 text-center w-full transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Cart
-              </Link>
-            </div>
+          <div className="lg:col-span-5">
+            <OrderSummary
+              showItems={true}
+              showCoupon={true}
+              isCheckout={true}
+              isSubmitting={isSubmitting}
+            />
           </div>
         </form>
       </div>
