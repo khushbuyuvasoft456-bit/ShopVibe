@@ -20,6 +20,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import Input from "@/components/Input";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import OrderSummary from "@/components/OrderSummary";
+import PaymentMethodSelection from "@/components/PaymentMethodSelection";
 
 const checkoutSchema = z.object({
   shippingAddress: z.object({
@@ -42,6 +43,19 @@ const checkoutSchema = z.object({
   }),
   sameAsBilling: z.boolean().default(true),
   paymentMethod: z.string().default("card"),
+  cardDetails: z.object({
+    cardHolder: z.string().optional(),
+    cardNumber: z.string().optional(),
+    cardExpiry: z.string().optional(),
+    cardCvv: z.string().optional(),
+    saveCard: z.boolean().optional(),
+  }).optional(),
+  paypalDetails: z.object({
+    paypalEmail: z.string().optional(),
+  }).optional(),
+  upiDetails: z.object({
+    upiId: z.string().optional(),
+  }).optional(),
 }).superRefine((val, ctx) => {
   if (!val.sameAsBilling) {
     const billing = val.billingAddress;
@@ -88,6 +102,69 @@ const checkoutSchema = z.object({
       });
     }
   }
+
+  if (val.paymentMethod === "card") {
+    const card = val.cardDetails || {};
+    if (!card.cardHolder?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Cardholder Name is required.",
+        path: ["cardDetails", "cardHolder"],
+      });
+    }
+    const cleanNumber = (card.cardNumber || "").replace(/\s+/g, "");
+    if (!cleanNumber || cleanNumber.length < 13 || !/^\d+$/.test(cleanNumber)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please enter a valid 13 to 16 digit card number.",
+        path: ["cardDetails", "cardNumber"],
+      });
+    }
+    if (!card.cardExpiry || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.cardExpiry)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Expiration date must be MM/YY format.",
+        path: ["cardDetails", "cardExpiry"],
+      });
+    } else {
+      const [mm, yy] = card.cardExpiry.split("/").map(Number);
+      const now = new Date();
+      const currentYear = Number(now.getFullYear().toString().slice(-2));
+      const currentMonth = now.getMonth() + 1;
+      if (yy < currentYear || (yy === currentYear && mm < currentMonth)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Card has expired.",
+          path: ["cardDetails", "cardExpiry"],
+        });
+      }
+    }
+    if (!card.cardCvv || !/^\d{3,4}$/.test(card.cardCvv)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "CVV must be 3 or 4 digits.",
+        path: ["cardDetails", "cardCvv"],
+      });
+    }
+  } else if (val.paymentMethod === "paypal") {
+    const paypal = val.paypalDetails || {};
+    if (!paypal.paypalEmail?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(paypal.paypalEmail)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please enter a valid PayPal account email address.",
+        path: ["paypalDetails", "paypalEmail"],
+      });
+    }
+  } else if (val.paymentMethod === "upi") {
+    const upi = val.upiDetails || {};
+    if (!upi.upiId?.trim() || !/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(upi.upiId.trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please enter a valid Virtual Payment Address (e.g. name@bank).",
+        path: ["upiDetails", "upiId"],
+      });
+    }
+  }
 });
 
 export default function CheckoutPage() {
@@ -130,6 +207,19 @@ export default function CheckoutPage() {
       },
       sameAsBilling: true,
       paymentMethod: "card",
+      cardDetails: {
+        cardHolder: "",
+        cardNumber: "",
+        cardExpiry: "",
+        cardCvv: "",
+        saveCard: false,
+      },
+      paypalDetails: {
+        paypalEmail: "",
+      },
+      upiDetails: {
+        upiId: "",
+      },
     }
   });
 
@@ -159,6 +249,9 @@ export default function CheckoutPage() {
           zipCode: user.billingAddress?.zipCode || user.shippingAddress?.zipCode || "",
           country: user.billingAddress?.country || "United States",
         },
+        paypalDetails: {
+          paypalEmail: user.email || "",
+        },
       }));
     }
   }, [isAuthenticated, user, reset]);
@@ -172,11 +265,25 @@ export default function CheckoutPage() {
 
     const finalBillingAddress = data.sameAsBilling ? data.shippingAddress : data.billingAddress;
 
+    let formattedPayment = "Credit Card";
+    if (data.paymentMethod === "card") {
+      const last4 = data.cardDetails?.cardNumber?.replace(/\s+/g, "").slice(-4) || "4242";
+      formattedPayment = `Card •••• ${last4}`;
+    } else if (data.paymentMethod === "paypal") {
+      formattedPayment = `PayPal (${data.paypalDetails?.paypalEmail || "User Account"})`;
+    } else if (data.paymentMethod === "upi") {
+      formattedPayment = `UPI (${data.upiDetails?.upiId || "VPA"})`;
+    } else if (data.paymentMethod === "digital_wallet") {
+      formattedPayment = "Digital Wallet (Apple Pay / Google Pay)";
+    } else if (data.paymentMethod === "cod") {
+      formattedPayment = "Cash on Delivery";
+    }
+
     // Add to auth store orders list
     const orderResult = addOrder(
       items,
       totals,
-      data.paymentMethod,
+      formattedPayment,
       data.shippingAddress,
       finalBillingAddress
     );
@@ -220,12 +327,12 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-455">Shipping Method:</span>
-                <span className="text-slate-900 dark:text-zinc-150">
-                  Standard Delivery (3-5 Days)
+                <span className="text-slate-455">Payment Method:</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+                  {placedOrder.paymentMethod}
                 </span>
-              </div>    
-              <div className="flex justify-between border-t border-slate-100 dark:border-zinc-850 pt-2 mt-2 font-bold text-slate-900 dark:text-white">
+              </div>
+              <div className="flex justify-between border-t border-slate-100 dark:border-zinc-855 pt-2 mt-2 font-bold text-slate-900 dark:text-white">
                 <span>Total Paid:</span>
                 <span>${placedOrder.total.toFixed(2)}</span>
               </div>
@@ -437,49 +544,14 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {/* Payment Method Container */}
-            <div className="border border-slate-100 dark:border-zinc-855 bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 space-y-4">
-              <h3 className="font-bold text-slate-900 dark:text-zinc-50 text-lg flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-indigo-650" /> Payment Method
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { id: "card", label: "Credit Card" },
-                  { id: "paypal", label: "PayPal" },
-                  { id: "cod", label: "Cash on Delivery" },
-                ].map((method) => (
-                  <label
-                    key={method.id}
-                    className={`flex flex-col p-4 border rounded-xl cursor-pointer transition-all ${
-                      paymentMethod === method.id
-                        ? "border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20"
-                        : "border-slate-205 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={method.id}
-                      checked={paymentMethod === method.id}
-                      onChange={() => setValue("paymentMethod", method.id, { shouldValidate: true })}
-                      className="sr-only"
-                    />
-
-                    <span className="font-bold text-sm text-slate-800 dark:text-zinc-200">
-                      {method.label}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-semibold mt-1">
-                      {method.id === "card"
-                        ? "Visa, Mastercard, Amex"
-                        : method.id === "paypal"
-                          ? "Pay via PayPal checkout"
-                          : "Pay with cash on arrival"}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            {/* Payment Method Selection Component */}
+            <PaymentMethodSelection
+              register={register}
+              errors={errors}
+              watch={watch}
+              setValue={setValue}
+              touchedFields={touchedFields}
+            />
           </div>
 
           {/* Right Side: Order Summary sticky Sidebar (5 columns) */}
