@@ -158,7 +158,7 @@ export default function OrderHistoryPage() {
                       )}
                     </div>
                     <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold">
-                      Pay via {order.paymentMethod ? order.paymentMethod.toUpperCase() : "CARD"}
+                      Paid via {order.paymentMethod || "Card"}
                     </span>
                   </div>
                 </div>
